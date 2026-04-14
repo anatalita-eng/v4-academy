@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>V4 Academy – LMS IA</title>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- React + Babel + Tailwind -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    * { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+    .progress-fill { transition: width 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+    .row-content { animation: fadeSlide 0.25s ease; }
+    @keyframes fadeSlide { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+    .chevron { transition: transform 0.25s ease; }
+    .chevron.open { transform: rotate(180deg); }
+    input[type="checkbox"] { accent-color: #E8192C; }
+    ::-webkit-scrollbar { width:5px; }
+    ::-webkit-scrollbar-thumb { background:#E8192C; border-radius:4px; }
+    ::-webkit-scrollbar-track { background:#f3f4f6; }
+    a.link-btn { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:6px;
+      font-size:10px; font-weight:600; text-decoration:none; transition:all 0.15s; margin-top:6px; }
+    a.link-btn:hover { filter:brightness(0.92); }
+    a.link-yt { background:#FEE2E2; color:#DC2626; }
+    a.link-web { background:#F3F4F6; color:#374151; }
+    a.link-x { background:#111827; color:white; }
+    .tab-btn { padding:10px 20px; font-size:13px; font-weight:600; border:none; cursor:pointer;
+      border-bottom:3px solid transparent; background:transparent; color:#9CA3AF; transition:all 0.15s; }
+    .tab-btn.active { color:#E8192C; border-bottom-color:#E8192C; }
+    .tab-btn:hover { color:#E8192C; }
+    .login-bg { background: linear-gradient(135deg, #E8192C 0%, #B91425 100%); }
+  </style>
+</head>
+<body class="bg-[#F2F2F2] min-h-screen">
+  <div id="root"></div>
+
+  <script>
+    // ══════════════════════════════════════════════════════════════
+    //  FIREBASE CONFIG — COLE SEU firebaseConfig AQUI
+    // ══════════════════════════════════════════════════════════════
+    const firebaseConfig = {
+      apiKey: "AIzaSyD1zbYyMQUylxN_u34Nf5nhywM8OLsYBNg",
+      authDomain: "v4-academy.firebaseapp.com",
+      projectId: "v4-academy",
+      storageBucket: "v4-academy.firebasestorage.app",
+      messagingSenderId: "98402789332",
+      appId: "1:98402789332:web:f145941339a6e3feaa9841"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useCallback } = React;
+
+    const V4_RED = '#E8192C';
+
+    // ══════════════════════════════════════════════════════════════
+    //  SENHAS — Altere como quiser
+    // ══════════════════════════════════════════════════════════════
+    const ADMIN_PASSWORD  = 'v4admin2026';
+    const VIEWER_PASSWORD = 'v4equipe2026';
+
+    // ══════════════════════════════════════════════════════════════
+    //  YouTube channels
+    // ══════════════════════════════════════════════════════════════
+    const YT_CHANNELS = [
+      { name: 'Matt Pocock', url: 'https://www.youtube.com/@mattpocockuk' },
+      { name: 'Theo (t3.gg)', url: 'https://www.youtube.com/@t3dotgg' },
+      { name: 'Chase H', url: 'https://www.youtube.com/@Chase-H-AI' },
+      { name: 'Nate Herk', url: 'https://www.youtube.com/@nateherk' },
+      { name: 'Deborah Folloni', url: 'https://www.youtube.com/@deborahfolloni' },
+      { name: 'Augusto Galego', url: 'https://www.youtube.com/@GutoGalego' },
+      { name: 'Peter Yang', url: 'https://www.youtube.com/@PeterYangYT' },
+      { name: 'Matthew Berman', url: 'https://www.youtube.com/@matthew_berman' },
+      { name: 'Cole Medin', url: 'https://www.youtube.com/@ColeMedin' },
+      { name: 'Bruno Okamoto', url: 'https://www.youtube.com/@obrunookamoto' },
+      { name: 'Grow Product', url: 'https://www.youtube.com/@growproduct' },
+      { name: 'Riley Brown', url: 'https://www.youtube.com/@rileybrownai' },
+      { name: 'ThePrimeTime', url: 'https://www.youtube.com/@ThePrimeTimeagen' },
+      { name: 'JE VanClief', url: 'https://www.youtube.com/@JEVanClief' },
+      { name: 'Alex Hormozi', url: 'https://www.youtube.com/@AlexHormozi' },
+      { name: 'Mr Eflow', url: 'https://www.youtube.com/@mreflow' },
+    ];
+
+    // ══════════════════════════════════════════════════════════════
+    //  CURRICULUM
+    // ══════════════════════════════════════════════════════════════
+    const CURRICULUM = [
+      {
+        id:'mod0', module:'Referências & Fontes', level:'Base', color:'#6B7280',
+        items: [
+          { id:'ref1', title:'Seguir canais no YouTube',
+            desc:'Matt Pocock, Theo (t3.gg), Chase H, Nate Herk, Deborah Folloni, Lucas Montato, Augusto Galego, Peter Yang, Matthew Berman, Cole Medin, Bruno Okamoto, Grow Product, Riley Brown, ThePrimeTime, JE VanClief, Alex Hormozi, Mr Eflow',
+            links: YT_CHANNELS.map(c => ({ label:c.name, url:c.url, type:'yt' })) },
+          { id:'ref2', title:'Criar conta no X / Twitter focada em IA',
+            desc:'Seguir @guilippert_v4 e equipes da Anthropic, OpenAI e Google DeepMind.',
+            links: [{ label:'@guilippert_v4', url:'https://x.com/guilippert_v4', type:'x' }] },
+        ]
+      },
+      {
+        id:'mod1', module:'Nível 1 – Chats (O Mínimo)', level:'Nível 1', color:'#D97706',
+        items: [
+          { id:'n1_1', title:'Do Zero – Panorama Geral',
+            desc:'Vídeo com panorama completo. Bom ponto de partida.',
+            links:[{ label:'Assistir', url:'https://youtu.be/2itM7IdThvA?si=5kqKOaXuKZg4V3LA', type:'yt' }] },
+          { id:'n1_2', title:'Diferença entre Chat e Agente',
+            desc:'Primeiros 5-10 min são esclarecedores. Prepara para o Nível 2.',
+            links:[{ label:'Assistir', url:'https://youtu.be/eA9Zf2-qYYM?si=asWIa9u4e0W2HDZC', type:'yt' }] },
+          { id:'n1_3', title:'Artigo do Akita – Ele abriu as pernas pra IA',
+            desc:'Leitura obrigatória para quem ainda está em cima do muro.',
+            links:[{ label:'Ler artigo', url:'https://akitaonrails.com/2026/02/24/rant-o-akita-abriu-as-pernas-pra-ia/', type:'web' }] },
+          { id:'n1_4', title:'Akita – IA acabou com programadores?',
+            desc:'Sem hype, sem doomerismo – raciocínio. Aplica-se a qualquer área.',
+            links:[{ label:'Ler artigo', url:'https://akitaonrails.com/2026/02/08/rant-ia-acabou-com-programadores/', type:'web' }] },
+        ]
+      },
+      {
+        id:'mod2', module:'Nível 2 – Skills no Workflow', level:'Nível 2', color:'#E8192C',
+        items: [
+          { id:'n2_1', title:'Skills – Deborah explica',
+            desc:'Concreto, aplicado e sem enrolação.',
+            links:[{ label:'Assistir', url:'https://youtu.be/h_l8wCr7M2Q?si=4sbgQ_e-Q9m9EIyj', type:'yt' }] },
+          { id:'n2_2', title:'Claude Code – Níveis de uso',
+            desc:'Troca "código" por "planilha" ou "campanha na Meta" – funciona igual.',
+            links:[{ label:'Assistir', url:'https://youtu.be/TUKYbUIXLOE?si=eHfxx4oFT9fZqw3T', type:'yt' }] },
+          { id:'n2_3', title:'Cowork – O intermediário',
+            desc:'Boa porta de entrada para contexto persistente.',
+            links:[{ label:'Assistir', url:'https://youtu.be/f95-O8C88uw?si=9leflBLTKHD-LE_M', type:'yt' }] },
+          { id:'n2_4', title:'Folder Structure e Skills – O lado técnico',
+            desc:'Curto e poderoso. O conceito é acessível.',
+            links:[{ label:'Assistir', url:'https://youtu.be/MkN-ss2Nl10?si=Y65mUscoi7Te_e8c', type:'yt' }] },
+          { id:'n2_5', title:'Novo vídeo recente – Assiste',
+            desc:'Complementa o Nível 2. Prioridade de consumo.',
+            links:[{ label:'Assistir', url:'https://youtu.be/fd4k16REDOU?si=KRuBoQrjxHvQ5kmf', type:'yt' }] },
+          { id:'n2_6', title:'Skills e Workflows na Prática',
+            desc:'Começa no minuto 8, onde entra a parte boa.',
+            links:[{ label:'Assistir (min 8)', url:'https://www.youtube.com/watch?v=561e_hRXci8&t=480s', type:'yt' }] },
+        ]
+      },
+      {
+        id:'mod3', module:'Nível 3 – Agentes Assíncronos', level:'Nível 3', color:'#7C3AED',
+        items: [
+          { id:'n3_1', title:'OpenClaw – O que é e como funciona',
+            desc:'Gerencia contexto, cria agenda, opera 24h. Pré-requisito: ter validado o Nível 2.',
+            links:[{ label:'Assistir', url:'https://youtu.be/lSNwO0M7Ik0?si=JfF0x9GJJ4dsP4eV', type:'yt' }] },
+        ]
+      },
+      {
+        id:'mod4', module:'Nível 4 – Software', level:'Nível 4', color:'#111827',
+        items: [
+          { id:'n4_1', title:'Lovable, v0 e ferramentas no-code',
+            desc:'Não pule para esse nível sem ter passado pelo 2 e 3.',
+            links:[] },
+        ]
+      },
+      {
+        id:'mod5', module:'Dica Final – Bônus', level:'Bônus', color:'#059669',
+        items: [
+          { id:'tip1', title:'NotebookLM – Consolidação do conteúdo',
+            desc:'Jogue links no NotebookLM e converse com o conteúdo.',
+            links:[{ label:'Abrir NotebookLM', url:'https://notebooklm.google.com', type:'web' }] },
+        ]
+      },
+    ];
+
+    const TEAM = [
+      'Ana Talita Bonadimann', 'Gabriel Gomes Sementino', 'Emannuel Vitor Petry Moreira',
+      'Renan Motta de Almeida', 'Patrick Petersen Guiço', 'Social Media (Giulia)',
+      'João Otávio Domingues', 'Felipe Meredich da Silva', 'Ronald Pablo Reis de Almeida',
+      'Mateus Henrique Truzzi', 'Dariane de Oliveira Krustch', 'Fabio Pires Roldão',
+      'Amanda Tomás de Oliveira', 'Silas Magdyel Francino da Silva',
+    ];
+
+    const TOTAL_ITEMS = CURRICULUM.reduce((s,m) => s + m.items.length, 0);
+
+    // ══════════════════════════════════════════════════════════════
+    //  HELPERS
+    // ══════════════════════════════════════════════════════════════
+    function calcProgress(d) { if(!d) return 0; return Math.round(Object.values(d).filter(Boolean).length / TOTAL_ITEMS * 100); }
+    function getStatus(p) { return p===0?'not-started':p===100?'completed':'in-progress'; }
+    function getInitials(n) { return n.replace(/[()]/g,'').split(' ').filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase(); }
+
+    // ══════════════════════════════════════════════════════════════
+    //  FIREBASE HOOKS
+    // ══════════════════════════════════════════════════════════════
+    function useFirestore() {
+      const [progress, setProgress] = useState({});
+      const [loading, setLoading]   = useState(true);
+
+      useEffect(() => {
+        // Listen to all progress docs in real-time
+        const unsub = db.collection('progress').onSnapshot(snap => {
+          const data = {};
+          snap.forEach(doc => { data[doc.id] = doc.data(); });
+          setProgress(data);
+          setLoading(false);
+        }, err => {
+          console.error('Firestore error:', err);
+          setLoading(false);
+        });
+        return () => unsub();
+      }, []);
+
+      const toggleItem = useCallback((member, itemId) => {
+        const ref = db.collection('progress').doc(member);
+        const current = progress[member]?.[itemId] || false;
+        ref.set({ [itemId]: !current }, { merge: true });
+      }, [progress]);
+
+      return { progress, loading, toggleItem };
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  ICON COMPONENTS
+    // ══════════════════════════════════════════════════════════════
+    function YTIcon() {
+      return (<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>);
+    }
+    function WebIcon() {
+      return (<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>);
+    }
+    function XIcon() {
+      return (<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>);
+    }
+    function LinkButton({ link }) {
+      const icons = { yt:<YTIcon/>, web:<WebIcon/>, x:<XIcon/> };
+      const cls = { yt:'link-yt', web:'link-web', x:'link-x' }[link.type]||'link-web';
+      return (<a href={link.url} target="_blank" rel="noopener noreferrer" className={`link-btn ${cls}`} onClick={e=>e.stopPropagation()}>
+        {icons[link.type]||icons.web} {link.label}
+      </a>);
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  LOGIN SCREEN
+    // ══════════════════════════════════════════════════════════════
+    function LoginScreen({ onLogin }) {
+      const [password, setPassword] = useState('');
+      const [error, setError]       = useState('');
+      const [show, setShow]         = useState(false);
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (password === ADMIN_PASSWORD) {
+          localStorage.setItem('v4_role', 'admin');
+          onLogin('admin');
+        } else if (password === VIEWER_PASSWORD) {
+          localStorage.setItem('v4_role', 'viewer');
+          onLogin('viewer');
+        } else {
+          setError('Senha incorreta');
+          setTimeout(() => setError(''), 2500);
+        }
+      };
+
+      return (
+        <div className="login-bg" style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center' }}>
+          <div style={{ background:'white', borderRadius:24, padding:'48px 44px', width:'100%', maxWidth:400,
+            boxShadow:'0 20px 60px rgba(0,0,0,0.2)', textAlign:'center' }}>
+
+            <div style={{ width:64, height:64, borderRadius:16, background:'#FEE2E2',
+              display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 20px' }}>
+              <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#E8192C" strokeWidth="1.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+              </svg>
+            </div>
+
+            <h1 style={{ fontSize:24, fontWeight:800, color:'#111827', margin:'0 0 6px' }}>V4 Academy</h1>
+            <p style={{ fontSize:13, color:'#9CA3AF', margin:'0 0 32px' }}>Guia de Estudo – IA na V4</p>
+
+            <form onSubmit={handleSubmit}>
+              <div style={{ position:'relative', marginBottom:16 }}>
+                <input
+                  type={show ? 'text' : 'password'}
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="Digite a senha de acesso"
+                  autoFocus
+                  style={{ width:'100%', padding:'14px 44px 14px 16px', fontSize:14, border:'2px solid #E5E7EB',
+                    borderRadius:12, outline:'none', boxSizing:'border-box', transition:'border-color 0.15s' }}
+                  onFocus={e => e.target.style.borderColor = V4_RED}
+                  onBlur={e => e.target.style.borderColor = '#E5E7EB'}
+                />
+                <button type="button" onClick={() => setShow(!show)}
+                  style={{ position:'absolute', right:12, top:'50%', transform:'translateY(-50%)',
+                    background:'none', border:'none', cursor:'pointer', color:'#9CA3AF', padding:4 }}>
+                  {show ? (
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"/>
+                    </svg>
+                  ) : (
+                    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                    </svg>
+                  )}
+                </button>
+              </div>
+
+              {error && (
+                <div style={{ background:'#FEE2E2', color:'#DC2626', padding:'8px 12px', borderRadius:8,
+                  fontSize:12, fontWeight:600, marginBottom:16, animation:'fadeSlide 0.2s ease' }}>
+                  {error}
+                </div>
+              )}
+
+              <button type="submit"
+                style={{ width:'100%', padding:'14px', borderRadius:12, border:'none', cursor:'pointer',
+                  fontSize:15, fontWeight:700, color:'white', background:V4_RED,
+                  boxShadow:'0 4px 14px rgba(232,25,44,0.3)', transition:'all 0.2s' }}
+                onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-1px)';e.currentTarget.style.boxShadow='0 6px 20px rgba(232,25,44,0.4)'}}
+                onMouseLeave={e=>{e.currentTarget.style.transform='';e.currentTarget.style.boxShadow='0 4px 14px rgba(232,25,44,0.3)'}}>
+                Entrar
+              </button>
+            </form>
+
+            <div style={{ marginTop:28, padding:'16px', background:'#F9FAFB', borderRadius:12 }}>
+              <p style={{ fontSize:11, color:'#6B7280', margin:0, lineHeight:1.7 }}>
+                <strong style={{ color:'#374151' }}>Admin:</strong> gerencia progresso da equipe<br/>
+                <strong style={{ color:'#374151' }}>Equipe:</strong> visualiza o progresso (somente leitura)
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  SUB-COMPONENTS
+    // ══════════════════════════════════════════════════════════════
+    function ProgressBar({ pct }) {
+      const c = pct===100?'#16A34A':pct>=50?'#E8192C':pct>0?'#F59E0B':'#E5E7EB';
+      return (
+        <div style={{ display:'flex',alignItems:'center',gap:10 }}>
+          <div style={{ flex:1,height:7,background:'#E5E7EB',borderRadius:99,overflow:'hidden' }}>
+            <div className="progress-fill" style={{ height:'100%',borderRadius:99,width:`${pct}%`,background:c }}/>
+          </div>
+          <span style={{ fontSize:13,fontWeight:700,color:pct===100?'#16A34A':'#374151',minWidth:38,textAlign:'right' }}>{pct}%</span>
+        </div>
+      );
+    }
+
+    function StatusBadge({ pct }) {
+      const s = getStatus(pct);
+      const c = { 'not-started':{bg:'#F3F4F6',color:'#6B7280',dot:'#9CA3AF',label:'Não iniciado'},
+        'in-progress':{bg:'#FEF3C7',color:'#92400E',dot:'#F59E0B',label:'Em progresso'},
+        'completed':{bg:'#D1FAE5',color:'#065F46',dot:'#10B981',label:'Concluído'} }[s];
+      return (
+        <span style={{ display:'inline-flex',alignItems:'center',gap:6,padding:'4px 10px',borderRadius:99,fontSize:11,fontWeight:600,background:c.bg,color:c.color }}>
+          <span style={{ width:6,height:6,borderRadius:'50%',background:c.dot,display:'inline-block' }}/>
+          {c.label}
+        </span>
+      );
+    }
+
+    function MemberRow({ name, memberData, onToggle, isExpanded, onExpand, isAdmin }) {
+      const pct = calcProgress(memberData);
+      const doneCount = Object.values(memberData||{}).filter(Boolean).length;
+      return (
+        <>
+          <tr style={{ borderBottom:'1px solid #F3F4F6',cursor:'pointer',transition:'background 0.15s' }}
+            onClick={onExpand}
+            onMouseEnter={e=>e.currentTarget.style.background='#FFF5F5'}
+            onMouseLeave={e=>e.currentTarget.style.background=''}>
+            <td style={{ padding:'14px 24px' }}>
+              <div style={{ display:'flex',alignItems:'center',gap:12 }}>
+                <div style={{ width:36,height:36,borderRadius:'50%',flexShrink:0,background:pct===100?'#16A34A':V4_RED,
+                  display:'flex',alignItems:'center',justifyContent:'center',color:'white',fontSize:11,fontWeight:700 }}>
+                  {getInitials(name)}
+                </div>
+                <span style={{ fontSize:14,fontWeight:500,color:'#111827' }}>{name}</span>
+              </div>
+            </td>
+            <td style={{ padding:'14px 24px',width:260 }}><ProgressBar pct={pct}/></td>
+            <td style={{ padding:'14px 24px' }}><StatusBadge pct={pct}/></td>
+            <td style={{ padding:'14px 24px',textAlign:'right' }}>
+              <div style={{ display:'flex',alignItems:'center',justifyContent:'flex-end',gap:8 }}>
+                <span style={{ fontSize:11,color:'#9CA3AF' }}>{doneCount}/{TOTAL_ITEMS}</span>
+                <svg className={`chevron ${isExpanded?'open':''}`} width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#9CA3AF" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </div>
+            </td>
+          </tr>
+          {isExpanded && (
+            <tr><td colSpan={4} style={{ background:'#FAFAFA',padding:0 }}>
+              <div className="row-content" style={{ padding:'20px 24px 24px' }}>
+                <div style={{ display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(460px, 1fr))',gap:20 }}>
+                  {CURRICULUM.map(mod => {
+                    const modDone = mod.items.filter(i=>memberData?.[i.id]).length;
+                    return (
+                      <div key={mod.id} style={{ background:'white',borderRadius:12,border:'1px solid #F3F4F6',overflow:'hidden',boxShadow:'0 1px 3px rgba(0,0,0,0.06)' }}>
+                        <div style={{ display:'flex',alignItems:'center',justifyContent:'space-between',padding:'10px 16px',borderLeft:`4px solid ${mod.color}`,borderBottom:'1px solid #F9FAFB' }}>
+                          <div style={{ display:'flex',alignItems:'center',gap:8 }}>
+                            <span style={{ fontSize:10,fontWeight:700,padding:'2px 8px',borderRadius:6,background:mod.color+'18',color:mod.color }}>{mod.level}</span>
+                            <span style={{ fontSize:13,fontWeight:600,color:'#374151' }}>{mod.module}</span>
+                          </div>
+                          <span style={{ fontSize:11,fontWeight:700,color:modDone===mod.items.length?'#16A34A':'#9CA3AF' }}>{modDone}/{mod.items.length}</span>
+                        </div>
+                        <div>
+                          {mod.items.map((item,idx) => {
+                            const checked = !!(memberData?.[item.id]);
+                            return (
+                              <label key={item.id}
+                                style={{ display:'flex',alignItems:'flex-start',gap:12,padding:'12px 16px',
+                                  cursor: isAdmin ? 'pointer' : 'default',
+                                  borderTop:idx>0?'1px solid #F9FAFB':'none',transition:'background 0.12s' }}
+                                onClick={e=>e.stopPropagation()}
+                                onMouseEnter={e=>e.currentTarget.style.background='#FFF5F5'}
+                                onMouseLeave={e=>e.currentTarget.style.background=''}>
+                                <input type="checkbox" checked={checked}
+                                  onChange={()=> isAdmin && onToggle(item.id)}
+                                  disabled={!isAdmin}
+                                  style={{ marginTop:2,width:15,height:15,flexShrink:0,
+                                    cursor: isAdmin?'pointer':'not-allowed',
+                                    accentColor:V4_RED, opacity: isAdmin?1:0.6 }}/>
+                                <div style={{ flex:1,minWidth:0 }}>
+                                  <p style={{ fontSize:13,fontWeight:500,lineHeight:1.4,margin:0,
+                                    color:checked?'#9CA3AF':'#111827',textDecoration:checked?'line-through':'none' }}>
+                                    {item.title}
+                                  </p>
+                                  <p style={{ fontSize:11,color:'#9CA3AF',margin:'4px 0 0',lineHeight:1.5 }}>{item.desc}</p>
+                                  {item.links && item.links.length > 0 && (
+                                    <div style={{ display:'flex',flexWrap:'wrap',gap:6,marginTop:6 }}>
+                                      {item.links.map((lk,li) => <LinkButton key={li} link={lk}/>)}
+                                    </div>
+                                  )}
+                                </div>
+                                {checked && (
+                                  <svg width="16" height="16" fill="#16A34A" viewBox="0 0 20 20" style={{ flexShrink:0,marginTop:2 }}>
+                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"/>
+                                  </svg>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </td></tr>
+          )}
+        </>
+      );
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  MAIN APP
+    // ══════════════════════════════════════════════════════════════
+    function App() {
+      const savedRole = localStorage.getItem('v4_role');
+      const [role, setRole]       = useState(savedRole || null);
+      const [expanded, setExpanded] = useState(null);
+      const [search, setSearch]   = useState('');
+      const [filter, setFilter]   = useState('all');
+      const [tab, setTab]         = useState('team');
+
+      const { progress, loading, toggleItem } = useFirestore();
+      const isAdmin = role === 'admin';
+
+      const handleLogin = (r) => setRole(r);
+      const handleLogout = () => { localStorage.removeItem('v4_role'); setRole(null); };
+
+      // If not logged in, show login
+      if (!role) return <LoginScreen onLogin={handleLogin} />;
+
+      const stats = (() => {
+        const pcts = TEAM.map(m => calcProgress(progress[m]));
+        return {
+          avg: Math.round(pcts.reduce((s,p)=>s+p,0)/TEAM.length),
+          completed: pcts.filter(p=>p===100).length,
+          inProgress: pcts.filter(p=>p>0&&p<100).length,
+          notStarted: pcts.filter(p=>p===0).length
+        };
+      })();
+
+      const filteredTeam = TEAM.filter(name => {
+        if (!name.toLowerCase().includes(search.toLowerCase())) return false;
+        if (filter === 'all') return true;
+        return getStatus(calcProgress(progress[name])) === filter;
+      });
+
+      const FILTERS = [
+        { key:'all', label:'Todos', count:TEAM.length },
+        { key:'in-progress', label:'Em Progresso', count:stats.inProgress },
+        { key:'not-started', label:'Não Iniciado', count:stats.notStarted },
+        { key:'completed', label:'Concluídos', count:stats.completed },
+      ];
+
+      if (loading) return (
+        <div style={{ minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'#F2F2F2' }}>
+          <div style={{ textAlign:'center' }}>
+            <div style={{ width:48,height:48,border:`4px solid #F3F4F6`,borderTopColor:V4_RED,borderRadius:'50%',
+              animation:'spin 0.8s linear infinite',margin:'0 auto 16px' }}/>
+            <p style={{ color:'#6B7280',fontSize:14 }}>Carregando dados...</p>
+            <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+          </div>
+        </div>
+      );
+
+      return (
+        <div style={{ minHeight:'100vh',background:'#F2F2F2' }}>
+
+          {/* ═══ Header ═══ */}
+          <header style={{ background:V4_RED }}>
+            <div style={{ maxWidth:1100,margin:'0 auto',padding:'18px 24px',display:'flex',alignItems:'center',justifyContent:'space-between' }}>
+              <div>
+                <h1 style={{ fontSize:20,fontWeight:800,color:'white',margin:0,letterSpacing:'-0.3px' }}>V4 Academy</h1>
+                <p style={{ fontSize:12,color:'rgba(255,255,255,0.65)',margin:'3px 0 0' }}>
+                  Guia de Estudo – IA na V4 &nbsp;·&nbsp; {TEAM.length} colaboradores &nbsp;·&nbsp; {TOTAL_ITEMS} itens
+                </p>
+              </div>
+              <div style={{ display:'flex',alignItems:'center',gap:20 }}>
+                <div style={{ textAlign:'right' }}>
+                  <div style={{ fontSize:42,fontWeight:900,color:'white',lineHeight:1 }}>{stats.avg}%</div>
+                  <div style={{ fontSize:11,color:'rgba(255,255,255,0.6)',marginTop:4 }}>progresso médio</div>
+                </div>
+                <div style={{ width:1,height:40,background:'rgba(255,255,255,0.2)' }}/>
+                <div style={{ textAlign:'right' }}>
+                  <span style={{ display:'inline-flex',alignItems:'center',gap:5,padding:'4px 10px',borderRadius:8,
+                    background:'rgba(255,255,255,0.15)',color:'white',fontSize:11,fontWeight:600 }}>
+                    {isAdmin ? (
+                      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                      </svg>
+                    ) : (
+                      <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                      </svg>
+                    )}
+                    {isAdmin ? 'Admin' : 'Viewer'}
+                  </span>
+                  <button onClick={handleLogout}
+                    style={{ display:'block',marginTop:4,background:'none',border:'none',color:'rgba(255,255,255,0.5)',
+                      fontSize:10,cursor:'pointer',padding:0,textDecoration:'underline' }}>
+                    Sair
+                  </button>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* ═══ Tabs ═══ */}
+          <div style={{ background:'white',borderBottom:'1px solid #E5E7EB',boxShadow:'0 1px 3px rgba(0,0,0,0.04)' }}>
+            <div style={{ maxWidth:1100,margin:'0 auto',padding:'0 24px',display:'flex',gap:0 }}>
+              <button className={`tab-btn ${tab==='team'?'active':''}`} onClick={()=>setTab('team')}>
+                <span style={{ display:'inline-flex',alignItems:'center',gap:6 }}>
+                  <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                  Equipe
+                </span>
+              </button>
+              <button className={`tab-btn ${tab==='curriculum'?'active':''}`} onClick={()=>setTab('curriculum')}>
+                <span style={{ display:'inline-flex',alignItems:'center',gap:6 }}>
+                  <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                  </svg>
+                  Currículo & Links
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div style={{ maxWidth:1100,margin:'0 auto',padding:'28px 24px' }}>
+
+            {/* ═══ TAB: Equipe ═══ */}
+            {tab === 'team' && (<>
+              {!isAdmin && (
+                <div style={{ background:'#FFF7ED',border:'1px solid #FED7AA',borderRadius:12,padding:'12px 18px',marginBottom:18,
+                  display:'flex',alignItems:'center',gap:10 }}>
+                  <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#D97706" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                  <span style={{ fontSize:13,color:'#92400E',fontWeight:500 }}>
+                    Modo visualização — somente o administrador pode alterar o progresso.
+                  </span>
+                </div>
+              )}
+
+              {/* Stats */}
+              <div style={{ display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:14,marginBottom:22 }}>
+                {[
+                  { label:'Itens no Currículo', value:TOTAL_ITEMS, sub:'6 módulos', accent:V4_RED },
+                  { label:'Concluídos', value:stats.completed, sub:'colaboradores 100%', accent:'#16A34A' },
+                  { label:'Em Progresso', value:stats.inProgress, sub:'colaboradores', accent:'#F59E0B' },
+                  { label:'Não Iniciado', value:stats.notStarted, sub:'colaboradores', accent:'#9CA3AF' },
+                ].map((s,i) => (
+                  <div key={i} style={{ background:'white',borderRadius:14,padding:'18px 20px',boxShadow:'0 1px 3px rgba(0,0,0,0.06)',border:'1px solid #F3F4F6' }}>
+                    <div style={{ fontSize:32,fontWeight:900,color:s.accent,lineHeight:1 }}>{s.value}</div>
+                    <div style={{ fontSize:13,fontWeight:600,color:'#374151',marginTop:6 }}>{s.label}</div>
+                    <div style={{ fontSize:11,color:'#9CA3AF',marginTop:2 }}>{s.sub}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Filters */}
+              <div style={{ background:'white',borderRadius:14,boxShadow:'0 1px 3px rgba(0,0,0,0.06)',border:'1px solid #F3F4F6',padding:'14px 18px',marginBottom:16 }}>
+                <div style={{ display:'flex',alignItems:'center',gap:14,flexWrap:'wrap' }}>
+                  <div style={{ position:'relative',flex:1,minWidth:200 }}>
+                    <svg style={{ position:'absolute',left:12,top:'50%',transform:'translateY(-50%)',width:15,height:15 }} fill="none" viewBox="0 0 24 24" stroke="#9CA3AF" strokeWidth={2.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="text" placeholder="Buscar colaborador..." value={search} onChange={e=>setSearch(e.target.value)}
+                      style={{ width:'100%',paddingLeft:36,paddingRight:14,paddingTop:9,paddingBottom:9,fontSize:13,
+                        border:'1px solid #E5E7EB',borderRadius:9,outline:'none',boxSizing:'border-box' }}
+                      onFocus={e=>e.target.style.borderColor=V4_RED} onBlur={e=>e.target.style.borderColor='#E5E7EB'}/>
+                  </div>
+                  <div style={{ display:'flex',gap:8,flexWrap:'wrap' }}>
+                    {FILTERS.map(opt => (
+                      <button key={opt.key} onClick={()=>setFilter(opt.key)}
+                        style={{ display:'flex',alignItems:'center',gap:6,padding:'8px 12px',borderRadius:9,fontSize:12,fontWeight:600,
+                          border:'none',cursor:'pointer',transition:'all 0.15s',
+                          background:filter===opt.key?V4_RED:'#F3F4F6',color:filter===opt.key?'white':'#4B5563' }}>
+                        {opt.label}
+                        <span style={{ display:'inline-flex',alignItems:'center',justifyContent:'center',width:18,height:18,borderRadius:'50%',fontSize:10,fontWeight:700,
+                          background:filter===opt.key?'rgba(255,255,255,0.25)':'#D1D5DB',color:filter===opt.key?'white':'#374151' }}>{opt.count}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Table */}
+              <div style={{ background:'white',borderRadius:14,boxShadow:'0 1px 3px rgba(0,0,0,0.06)',border:'1px solid #F3F4F6',overflow:'hidden' }}>
+                <table style={{ width:'100%',borderCollapse:'collapse' }}>
+                  <thead>
+                    <tr style={{ borderBottom:'1px solid #F3F4F6' }}>
+                      {['Colaborador','Progresso','Status','Detalhes'].map((h,i) => (
+                        <th key={h} style={{ padding:'12px 24px',textAlign:i===3?'right':'left',fontSize:11,fontWeight:700,
+                          color:'#9CA3AF',textTransform:'uppercase',letterSpacing:'0.05em',width:i===1?260:'auto' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredTeam.length === 0 ? (
+                      <tr><td colSpan={4} style={{ padding:'56px 24px',textAlign:'center',color:'#9CA3AF',fontSize:14 }}>Nenhum colaborador encontrado.</td></tr>
+                    ) : filteredTeam.map(name => (
+                      <MemberRow key={name} name={name} memberData={progress[name]||{}} onToggle={id=>toggleItem(name,id)}
+                        isExpanded={expanded===name} onExpand={()=>setExpanded(prev=>prev===name?null:name)} isAdmin={isAdmin}/>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>)}
+
+            {/* ═══ TAB: Currículo ═══ */}
+            {tab === 'curriculum' && (
+              <div style={{ display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(500px, 1fr))',gap:20 }}>
+                {CURRICULUM.map(mod => (
+                  <div key={mod.id} style={{ background:'white',borderRadius:14,border:'1px solid #F3F4F6',overflow:'hidden',boxShadow:'0 1px 3px rgba(0,0,0,0.06)' }}>
+                    <div style={{ display:'flex',alignItems:'center',gap:8,padding:'14px 20px',borderLeft:`5px solid ${mod.color}`,borderBottom:'1px solid #F3F4F6' }}>
+                      <span style={{ fontSize:11,fontWeight:700,padding:'3px 10px',borderRadius:6,background:mod.color+'18',color:mod.color }}>{mod.level}</span>
+                      <span style={{ fontSize:15,fontWeight:700,color:'#111827' }}>{mod.module}</span>
+                    </div>
+                    <div>
+                      {mod.items.map((item,idx) => (
+                        <div key={item.id} style={{ padding:'14px 20px',borderTop:idx>0?'1px solid #F9FAFB':'none' }}>
+                          <p style={{ fontSize:14,fontWeight:600,color:'#111827',margin:0 }}>{item.title}</p>
+                          <p style={{ fontSize:12,color:'#6B7280',margin:'6px 0 0',lineHeight:1.6 }}>{item.desc}</p>
+                          {item.links && item.links.length > 0 && (
+                            <div style={{ display:'flex',flexWrap:'wrap',gap:6,marginTop:8 }}>
+                              {item.links.map((lk,li) => <LinkButton key={li} link={lk}/>)}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Footer */}
+            <div style={{ marginTop:28,textAlign:'center',fontSize:11,color:'#C4C4C4' }}>
+              V4 Academy &nbsp;·&nbsp; Curado por Gui &nbsp;·&nbsp; Validado pelo CEO &nbsp;·&nbsp; Abril 2026
+              &nbsp;·&nbsp; Dados sincronizados em tempo real via Firebase
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
